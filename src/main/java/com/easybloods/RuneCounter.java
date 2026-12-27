@@ -17,6 +17,18 @@ class RuneCounter
 		lastRunes = runes;
 	}
 
+	/** Starts again from a saved total. */
+	void load(int saved)
+	{
+		reset();
+		crafted = saved;
+	}
+
+	void clearTotal()
+	{
+		crafted = 0;
+	}
+
 	int getCrafted()
 	{
 		return crafted;

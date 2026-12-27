@@ -14,7 +14,7 @@ mine, Dark Altar, chisel, mine, Dark Altar, Blood Altar, chisel, Blood Altar.
 
 ## Goals
 Set a blood rune target or a Runecraft level target. Progress shows in the step panel.
-The rune count resets when the plugin or client is restarted.
+The rune count is saved for each account. Tick "Reset rune count" to start again.
 
 ## Limits
 Agility shortcuts and the routes between areas are not highlighted.

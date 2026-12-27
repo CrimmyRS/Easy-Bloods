@@ -24,7 +24,7 @@ public interface EasyBloodsConfig extends Config
 	String goals = "goals";
 
 	@Range(max = 10_000_000)
-	@ConfigItem(keyName = "runeTarget", name = "Blood rune target", description = "Runes to craft this session (0 is off)", section = goals, position = 0)
+	@ConfigItem(keyName = "runeTarget", name = "Blood rune target", description = "Total runes to craft (0 is off)", section = goals, position = 0)
 	default int runeTarget()
 	{
 		return 0;
@@ -35,6 +35,12 @@ public interface EasyBloodsConfig extends Config
 	default int levelTarget()
 	{
 		return 0;
+	}
+
+	@ConfigItem(keyName = "resetRunes", name = "Reset rune count", description = "Tick to set the saved count to 0", section = goals, position = 2)
+	default boolean resetRunes()
+	{
+		return false;
 	}
 
 	@ConfigItem(keyName = "mineEnabled", name = "Highlight Runestone", description = "Highlight the Runestone step", section = steps, position = 0)

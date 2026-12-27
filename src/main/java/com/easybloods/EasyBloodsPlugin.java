@@ -26,6 +26,7 @@ import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
@@ -40,12 +41,14 @@ public class EasyBloodsPlugin extends Plugin
 	static final int FRAGMENTS = 7938;
 	static final int CHISEL = 1755;
 	private static final int BLOOD_RUNE = 565;
+	private static final String SAVED_RUNES = "craftedRunes";
 	private static final int ARCEUUS_REGION_MIN_X = 1600;
 	private static final int ARCEUUS_REGION_MAX_X = 1856;
 	private static final int ARCEUUS_REGION_MIN_Y = 3776;
 	private static final int ARCEUUS_REGION_MAX_Y = 3904;
 
 	@Inject private Client client;
+	@Inject private ConfigManager configManager;
 	@Inject private ClientThread clientThread;
 	@Inject private Notifier notifier;
 	@Inject private OverlayManager overlayManager;
@@ -72,6 +75,7 @@ public class EasyBloodsPlugin extends Plugin
 	protected void startUp()
 	{
 		loadCustomTargets();
+		loadRunes();
 		overlayManager.add(sceneOverlay);
 		overlayManager.add(inventoryOverlay);
 		overlayManager.add(stepOverlay);
@@ -101,8 +105,20 @@ public class EasyBloodsPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (!"easybloods".equals(event.getGroup()))
+		if (!"easybloods".equals(event.getGroup()) || SAVED_RUNES.equals(event.getKey()))
 		{
+			return;
+		}
+		if ("resetRunes".equals(event.getKey()))
+		{
+			if (config.resetRunes())
+			{
+				clientThread.invoke(() ->
+				{
+					runeCounter.clearTotal();
+					saveRunes();
+				});
+			}
 			return;
 		}
 		clientThread.invoke(() ->
@@ -114,6 +130,24 @@ public class EasyBloodsPlugin extends Plugin
 				scanScene();
 			}
 		});
+	}
+
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
+	{
+		loadRunes();
+	}
+
+	/** The count is saved separately for each account. */
+	private void loadRunes()
+	{
+		Integer saved = configManager.getRSProfileConfiguration("easybloods", SAVED_RUNES, int.class);
+		runeCounter.load(saved == null ? 0 : saved);
+	}
+
+	private void saveRunes()
+	{
+		configManager.setRSProfileConfiguration("easybloods", SAVED_RUNES, runeCounter.getCrafted());
 	}
 
 	private void loadCustomTargets()
@@ -252,6 +286,10 @@ public class EasyBloodsPlugin extends Plugin
 
 		int before = runeCounter.getCrafted();
 		runeCounter.update(runes, fragments);
+		if (runeCounter.getCrafted() != before)
+		{
+			saveRunes();
+		}
 		int target = config.runeTarget();
 		if (target > 0 && before < target && runeCounter.getCrafted() >= target)
 		{
