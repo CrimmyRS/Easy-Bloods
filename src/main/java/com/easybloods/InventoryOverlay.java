@@ -1,7 +1,7 @@
 package com.easybloods;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 import javax.inject.Inject;
 import net.runelite.api.widgets.WidgetItem;
 import net.runelite.client.ui.overlay.WidgetItemOverlay;
@@ -22,13 +22,23 @@ class InventoryOverlay extends WidgetItemOverlay
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem item)
 	{
-		if (plugin.getStep() != Step.CHISEL || !plugin.inArea()
-			|| (itemId != EasyBloodsPlugin.CHISEL && itemId != EasyBloodsPlugin.DARK_BLOCK))
+		if (!plugin.inArea())
 		{
 			return;
 		}
-		Rectangle bounds = item.getCanvasBounds();
-		graphics.setColor(config.color());
-		graphics.draw(bounds);
+		Color color = null;
+		if (plugin.getStep() == Step.CHISEL
+			&& (itemId == EasyBloodsPlugin.CHISEL || itemId == EasyBloodsPlugin.DARK_BLOCK))
+		{
+			color = plugin.stepColor();
+		}
+		if (color == null && plugin.isExtraItem(itemId))
+		{
+			color = config.extraColor();
+		}
+		if (color != null)
+		{
+			Highlight.draw(graphics, item.getCanvasBounds(), color, config);
+		}
 	}
 }

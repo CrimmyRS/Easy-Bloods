@@ -10,18 +10,20 @@ import net.runelite.client.ui.overlay.components.TitleComponent;
 class StepOverlay extends OverlayPanel
 {
 	private final EasyBloodsPlugin plugin;
+	private final EasyBloodsConfig config;
 
 	@Inject
-	StepOverlay(EasyBloodsPlugin plugin)
+	StepOverlay(EasyBloodsPlugin plugin, EasyBloodsConfig config)
 	{
 		this.plugin = plugin;
+		this.config = config;
 		setPosition(OverlayPosition.TOP_LEFT);
 	}
 
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (!plugin.inArea())
+		if (!config.showPanel() || !plugin.inArea())
 		{
 			return null;
 		}

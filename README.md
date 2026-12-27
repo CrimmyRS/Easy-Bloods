@@ -7,8 +7,10 @@ Start your first trip with no essence or fragments in your inventory. Each trip:
 mine, Dark Altar, chisel, mine, Dark Altar, Blood Altar, chisel, Blood Altar.
 
 ## Settings
-- Highlight colour
-- Notification when the step changes
+- Colour and on/off switch for each step
+- Your own objects and inventory items to highlight, by name, separated by commas
+- Outline width and fill opacity
+- Step panel and step notifications
 
 ## Limits
 Agility shortcuts and the routes between areas are not highlighted.

@@ -1,7 +1,9 @@
 package com.easybloods;
 
 import com.google.inject.Provides;
+import java.awt.Color;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import javax.inject.Inject;
 import lombok.Getter;
@@ -20,10 +22,12 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.util.Text;
 
 @PluginDescriptor(name = "Easy Bloods", description = "Highlights your next click for Arceuus bloods")
 public class EasyBloodsPlugin extends Plugin
@@ -49,6 +53,8 @@ public class EasyBloodsPlugin extends Plugin
 	@Getter private final Set<GameObject> objects = new HashSet<>();
 	@Getter private Step step = Step.MINE;
 	private final CycleTracker tracker = new CycleTracker();
+	private List<String> extraObjects = List.of();
+	private List<String> extraItems = List.of();
 
 	@Provides
 	EasyBloodsConfig provideConfig(ConfigManager configManager)
@@ -59,6 +65,7 @@ public class EasyBloodsPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		loadCustomTargets();
 		overlayManager.add(sceneOverlay);
 		overlayManager.add(inventoryOverlay);
 		overlayManager.add(stepOverlay);
@@ -81,6 +88,63 @@ public class EasyBloodsPlugin extends Plugin
 		objects.clear();
 		tracker.reset();
 		step = Step.MINE;
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged event)
+	{
+		if (!"easybloods".equals(event.getGroup()))
+		{
+			return;
+		}
+		clientThread.invoke(() ->
+		{
+			loadCustomTargets();
+			objects.clear();
+			if (client.getGameState() == GameState.LOGGED_IN)
+			{
+				scanScene();
+			}
+		});
+	}
+
+	private void loadCustomTargets()
+	{
+		extraObjects = Text.fromCSV(config.extraObjects());
+		extraItems = Text.fromCSV(config.extraItems());
+	}
+
+	boolean isExtraObject(String name)
+	{
+		return extraObjects.stream().anyMatch(s -> s.equalsIgnoreCase(name));
+	}
+
+	boolean isExtraItem(int itemId)
+	{
+		if (extraItems.isEmpty())
+		{
+			return false;
+		}
+		String name = client.getItemDefinition(itemId).getName();
+		return extraItems.stream().anyMatch(s -> s.equalsIgnoreCase(name));
+	}
+
+	/** Colour for the current step, or null if the player turned it off. */
+	Color stepColor()
+	{
+		switch (step)
+		{
+			case MINE:
+				return config.mineEnabled() ? config.mineColor() : null;
+			case DARK_ALTAR:
+				return config.darkAltarEnabled() ? config.darkAltarColor() : null;
+			case CHISEL:
+				return config.chiselEnabled() ? config.chiselColor() : null;
+			case BLOOD_ALTAR:
+				return config.bloodAltarEnabled() ? config.bloodAltarColor() : null;
+			default:
+				return null;
+		}
 	}
 
 	/** True when the player is around the Arceuus mine and altars. */
@@ -198,8 +262,12 @@ public class EasyBloodsPlugin extends Plugin
 		}
 	}
 
-	private static boolean isTarget(String name)
+	private boolean isTarget(String name)
 	{
+		if (isExtraObject(name))
+		{
+			return true;
+		}
 		for (Step s : Step.values())
 		{
 			if (s.objectName != null && s.objectName.equalsIgnoreCase(name))

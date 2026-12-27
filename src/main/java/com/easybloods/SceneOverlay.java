@@ -1,5 +1,6 @@
 package com.easybloods;
 
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Shape;
@@ -8,7 +9,6 @@ import net.runelite.api.GameObject;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.OverlayUtil;
 
 class SceneOverlay extends Overlay
 {
@@ -27,20 +27,28 @@ class SceneOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		Step step = plugin.getStep();
-		if (step.objectName == null || !plugin.inArea())
+		if (!plugin.inArea())
 		{
 			return null;
 		}
+		Step step = plugin.getStep();
+		Color stepColor = plugin.stepColor();
 		for (GameObject object : plugin.getObjects())
 		{
-			if (step.objectName.equalsIgnoreCase(plugin.currentName(object)))
+			String name = plugin.currentName(object);
+			Color color = null;
+			if (stepColor != null && step.objectName != null && step.objectName.equalsIgnoreCase(name))
 			{
-				Shape clickbox = object.getClickbox();
-				if (clickbox != null)
-				{
-					OverlayUtil.renderPolygon(graphics, clickbox, config.color());
-				}
+				color = stepColor;
+			}
+			else if (plugin.isExtraObject(name))
+			{
+				color = config.extraColor();
+			}
+			Shape clickbox = color == null ? null : object.getClickbox();
+			if (clickbox != null)
+			{
+				Highlight.draw(graphics, clickbox, color, config);
 			}
 		}
 		return null;
