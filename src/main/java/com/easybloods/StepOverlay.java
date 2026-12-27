@@ -40,6 +40,12 @@ class StepOverlay extends OverlayPanel
 		{
 			int left = plugin.xpLeft();
 			addLine("Level " + config.levelTarget(), left == 0 ? "Done" : String.format("%,d xp left", left));
+			if (left > 0)
+			{
+				int bonus = plugin.runeBonus();
+				addLine("Runes to craft", String.format("~%,d", RuneEstimate.runes(left, bonus)));
+				addLine("Rune boost", "+" + bonus + "%");
+			}
 		}
 		return super.render(graphics);
 	}

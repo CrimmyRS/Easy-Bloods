@@ -22,6 +22,7 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -41,6 +42,7 @@ public class EasyBloodsPlugin extends Plugin
 	static final int FRAGMENTS = 7938;
 	static final int CHISEL = 1755;
 	private static final int BLOOD_RUNE = 565;
+	private static final int KOUREND_ELITE_DIARY = VarbitID.KOUREND_DIARY_ELITE_COMPLETE;
 	private static final String SAVED_RUNES = "craftedRunes";
 	private static final int ARCEUUS_REGION_MIN_X = 1600;
 	private static final int ARCEUUS_REGION_MAX_X = 1856;
@@ -231,6 +233,27 @@ public class EasyBloodsPlugin extends Plugin
 	int xpLeft()
 	{
 		return Math.max(0, Experience.getXpForLevel(config.levelTarget()) - client.getSkillExperience(Skill.RUNECRAFT));
+	}
+
+	/** Rune bonus from what the player is wearing and carrying right now. */
+	int runeBonus()
+	{
+		return RuneEstimate.bonusPercent(itemIds(InventoryID.WORN), itemIds(InventoryID.INV),
+			client.getVarbitValue(KOUREND_ELITE_DIARY) == 1);
+	}
+
+	private Set<Integer> itemIds(int containerId)
+	{
+		Set<Integer> ids = new HashSet<>();
+		ItemContainer container = client.getItemContainer(containerId);
+		if (container != null)
+		{
+			for (Item item : container.getItems())
+			{
+				ids.add(item.getId());
+			}
+		}
+		return ids;
 	}
 
 	@Subscribe

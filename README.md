@@ -14,6 +14,9 @@ mine, Dark Altar, chisel, mine, Dark Altar, Blood Altar, chisel, Blood Altar.
 
 ## Goals
 Set a blood rune target or a Runecraft level target. Progress shows in the step panel.
+With a level target set, the panel estimates how many blood runes you will make on the way.
+It counts Raiments of the Eye, an active blood essence, a lit abyssal lantern and the elite Kourend diary,
+and assumes they stay as they are now. A blood essence runs out after 1,000 extra runes.
 The rune count is saved for each account. Tick "Reset rune count" to start again.
 
 ## Limits
