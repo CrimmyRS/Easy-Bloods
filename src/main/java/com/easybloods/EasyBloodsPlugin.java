@@ -8,16 +8,19 @@ import java.util.Set;
 import javax.inject.Inject;
 import lombok.Getter;
 import net.runelite.api.Client;
+import net.runelite.api.Experience;
 import net.runelite.api.GameObject;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.ObjectComposition;
+import net.runelite.api.Skill;
 import net.runelite.api.Tile;
 import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
@@ -36,6 +39,7 @@ public class EasyBloodsPlugin extends Plugin
 	static final int DARK_BLOCK = 13446;
 	static final int FRAGMENTS = 7938;
 	static final int CHISEL = 1755;
+	private static final int BLOOD_RUNE = 565;
 	private static final int ARCEUUS_REGION_MIN_X = 1600;
 	private static final int ARCEUUS_REGION_MAX_X = 1856;
 	private static final int ARCEUUS_REGION_MIN_Y = 3776;
@@ -53,6 +57,8 @@ public class EasyBloodsPlugin extends Plugin
 	@Getter private final Set<GameObject> objects = new HashSet<>();
 	@Getter private Step step = Step.MINE;
 	private final CycleTracker tracker = new CycleTracker();
+	@Getter private final RuneCounter runeCounter = new RuneCounter();
+	private int lastXp = -1;
 	private List<String> extraObjects = List.of();
 	private List<String> extraItems = List.of();
 
@@ -87,6 +93,8 @@ public class EasyBloodsPlugin extends Plugin
 		overlayManager.remove(stepOverlay);
 		objects.clear();
 		tracker.reset();
+		runeCounter.reset();
+		lastXp = -1;
 		step = Step.MINE;
 	}
 
@@ -170,6 +178,28 @@ public class EasyBloodsPlugin extends Plugin
 	}
 
 	@Subscribe
+	public void onStatChanged(StatChanged event)
+	{
+		if (event.getSkill() != Skill.RUNECRAFT)
+		{
+			return;
+		}
+		int level = config.levelTarget();
+		if (level > 0 && lastXp >= 0
+			&& lastXp < Experience.getXpForLevel(level) && event.getXp() >= Experience.getXpForLevel(level))
+		{
+			notifier.notify("Runecraft level " + level + " reached");
+		}
+		lastXp = event.getXp();
+	}
+
+	/** Experience still needed for the level target. */
+	int xpLeft()
+	{
+		return Math.max(0, Experience.getXpForLevel(config.levelTarget()) - client.getSkillExperience(Skill.RUNECRAFT));
+	}
+
+	@Subscribe
 	public void onGameObjectSpawned(GameObjectSpawned event)
 	{
 		track(event.getGameObject());
@@ -184,6 +214,10 @@ public class EasyBloodsPlugin extends Plugin
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
+		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
+		{
+			lastXp = -1;
+		}
 		if (event.getGameState() == GameState.LOADING)
 		{
 			objects.clear();
@@ -201,6 +235,7 @@ public class EasyBloodsPlugin extends Plugin
 		int dark = 0;
 		int used = 0;
 		boolean fragments = false;
+		int runes = 0;
 		for (Item item : inv.getItems())
 		{
 			int id = item.getId();
@@ -212,6 +247,15 @@ public class EasyBloodsPlugin extends Plugin
 			if (id == DENSE_BLOCK) dense++;
 			if (id == DARK_BLOCK) dark++;
 			if (id == FRAGMENTS) fragments = true;
+			if (id == BLOOD_RUNE) runes += item.getQuantity();
+		}
+
+		int before = runeCounter.getCrafted();
+		runeCounter.update(runes, fragments);
+		int target = config.runeTarget();
+		if (target > 0 && before < target && runeCounter.getCrafted() >= target)
+		{
+			notifier.notify("Blood rune target reached");
 		}
 
 		Step next = tracker.update(dense, dark, fragments, used >= 28);

@@ -12,5 +12,9 @@ mine, Dark Altar, chisel, mine, Dark Altar, Blood Altar, chisel, Blood Altar.
 - Outline width and fill opacity
 - Step panel and step notifications
 
+## Goals
+Set a blood rune target or a Runecraft level target. Progress shows in the step panel.
+The rune count resets when the plugin or client is restarted.
+
 ## Limits
 Agility shortcuts and the routes between areas are not highlighted.

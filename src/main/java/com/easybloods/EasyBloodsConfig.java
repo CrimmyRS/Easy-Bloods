@@ -20,6 +20,23 @@ public interface EasyBloodsConfig extends Config
 	@ConfigSection(name = "Style", description = "Style settings", position = 2)
 	String style = "style";
 
+	@ConfigSection(name = "Goals", description = "Goal settings", position = 3)
+	String goals = "goals";
+
+	@Range(max = 10_000_000)
+	@ConfigItem(keyName = "runeTarget", name = "Blood rune target", description = "Runes to craft this session (0 is off)", section = goals, position = 0)
+	default int runeTarget()
+	{
+		return 0;
+	}
+
+	@Range(max = 99)
+	@ConfigItem(keyName = "levelTarget", name = "Runecraft level target", description = "Level to reach (0 is off)", section = goals, position = 1)
+	default int levelTarget()
+	{
+		return 0;
+	}
+
 	@ConfigItem(keyName = "mineEnabled", name = "Highlight Runestone", description = "Highlight the Runestone step", section = steps, position = 0)
 	default boolean mineEnabled()
 	{
