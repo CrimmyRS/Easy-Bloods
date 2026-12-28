@@ -8,19 +8,30 @@ import java.util.Set;
 import javax.inject.Inject;
 import lombok.Getter;
 import net.runelite.api.Client;
+import net.runelite.api.DecorativeObject;
 import net.runelite.api.Experience;
 import net.runelite.api.GameObject;
 import net.runelite.api.GameState;
+import net.runelite.api.GroundObject;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.ObjectComposition;
 import net.runelite.api.Skill;
 import net.runelite.api.Tile;
+import net.runelite.api.TileObject;
+import net.runelite.api.WallObject;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.DecorativeObjectDespawned;
+import net.runelite.api.events.DecorativeObjectSpawned;
 import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GroundObjectDespawned;
+import net.runelite.api.events.GroundObjectSpawned;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
+import net.runelite.api.events.WallObjectDespawned;
+import net.runelite.api.events.WallObjectSpawned;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.Notifier;
@@ -60,6 +71,7 @@ public class EasyBloodsPlugin extends Plugin
 	@Inject private StepOverlay stepOverlay;
 
 	@Getter private final Set<GameObject> objects = new HashSet<>();
+	@Getter private final Set<TileObject> shortcutObjects = new HashSet<>();
 	@Getter private Step step = Step.MINE;
 	private final CycleTracker tracker = new CycleTracker();
 	@Getter private final RuneCounter runeCounter = new RuneCounter();
@@ -98,6 +110,7 @@ public class EasyBloodsPlugin extends Plugin
 		overlayManager.remove(inventoryOverlay);
 		overlayManager.remove(stepOverlay);
 		objects.clear();
+		shortcutObjects.clear();
 		tracker.reset();
 		runeCounter.reset();
 		lastXp = -1;
@@ -119,6 +132,8 @@ public class EasyBloodsPlugin extends Plugin
 				{
 					runeCounter.clearTotal();
 					saveRunes();
+					// Untick it again, so that it is ready for next time
+					configManager.setConfiguration("easybloods", "resetRunes", false);
 				});
 			}
 			return;
@@ -127,6 +142,7 @@ public class EasyBloodsPlugin extends Plugin
 		{
 			loadCustomTargets();
 			objects.clear();
+			shortcutObjects.clear();
 			if (client.getGameState() == GameState.LOGGED_IN)
 			{
 				scanScene();
@@ -235,6 +251,26 @@ public class EasyBloodsPlugin extends Plugin
 		return Math.max(0, Experience.getXpForLevel(config.levelTarget()) - client.getSkillExperience(Skill.RUNECRAFT));
 	}
 
+	/** Which of the two inventories of essence this trip is on. */
+	int load()
+	{
+		return tracker.load();
+	}
+
+	/** How far to the level target, from 0 to 1, counted from level 77 when blood runes unlock. */
+	double levelProgress()
+	{
+		int target = config.levelTarget();
+		int from = Experience.getXpForLevel(Math.max(1, Math.min(77, target - 1)));
+		int to = Experience.getXpForLevel(Math.max(1, target));
+		if (to <= from)
+		{
+			return 1;
+		}
+		double done = (client.getSkillExperience(Skill.RUNECRAFT) - from) / (double) (to - from);
+		return Math.max(0, Math.min(1, done));
+	}
+
 	/** Rune bonus from what the player is wearing and carrying right now. */
 	int runeBonus()
 	{
@@ -260,12 +296,50 @@ public class EasyBloodsPlugin extends Plugin
 	public void onGameObjectSpawned(GameObjectSpawned event)
 	{
 		track(event.getGameObject());
+		trackShortcut(event.getGameObject());
 	}
 
 	@Subscribe
 	public void onGameObjectDespawned(GameObjectDespawned event)
 	{
 		objects.remove(event.getGameObject());
+		shortcutObjects.remove(event.getGameObject());
+	}
+
+	@Subscribe
+	public void onGroundObjectSpawned(GroundObjectSpawned event)
+	{
+		trackShortcut(event.getGroundObject());
+	}
+
+	@Subscribe
+	public void onGroundObjectDespawned(GroundObjectDespawned event)
+	{
+		shortcutObjects.remove(event.getGroundObject());
+	}
+
+	@Subscribe
+	public void onWallObjectSpawned(WallObjectSpawned event)
+	{
+		trackShortcut(event.getWallObject());
+	}
+
+	@Subscribe
+	public void onWallObjectDespawned(WallObjectDespawned event)
+	{
+		shortcutObjects.remove(event.getWallObject());
+	}
+
+	@Subscribe
+	public void onDecorativeObjectSpawned(DecorativeObjectSpawned event)
+	{
+		trackShortcut(event.getDecorativeObject());
+	}
+
+	@Subscribe
+	public void onDecorativeObjectDespawned(DecorativeObjectDespawned event)
+	{
+		shortcutObjects.remove(event.getDecorativeObject());
 	}
 
 	@Subscribe
@@ -278,6 +352,7 @@ public class EasyBloodsPlugin extends Plugin
 		if (event.getGameState() == GameState.LOADING)
 		{
 			objects.clear();
+			shortcutObjects.clear();
 		}
 	}
 
@@ -338,11 +413,41 @@ public class EasyBloodsPlugin extends Plugin
 					if (tile == null) continue;
 					for (GameObject object : tile.getGameObjects())
 					{
-						if (object != null) track(object);
+						if (object != null)
+						{
+							track(object);
+							trackShortcut(object);
+						}
 					}
+					GroundObject ground = tile.getGroundObject();
+					WallObject wall = tile.getWallObject();
+					DecorativeObject decoration = tile.getDecorativeObject();
+					trackShortcut(ground);
+					trackShortcut(wall);
+					trackShortcut(decoration);
 				}
 			}
 		}
+	}
+
+	/** Matched by ID, as the shortcuts are all just called Rocks. They may be any kind of scene object. */
+	private void trackShortcut(TileObject object)
+	{
+		if (object != null && Shortcut.isShortcut(object.getId()))
+		{
+			shortcutObjects.add(object);
+		}
+	}
+
+	/** The shortcut worth using from where the player stands, or null. */
+	Shortcut shortcut()
+	{
+		if (!config.shortcutsEnabled() || client.getLocalPlayer() == null)
+		{
+			return null;
+		}
+		WorldPoint at = client.getLocalPlayer().getWorldLocation();
+		return Shortcut.best(step, client.getBoostedSkillLevel(Skill.AGILITY), at.getX(), at.getY());
 	}
 
 	private void track(GameObject object)

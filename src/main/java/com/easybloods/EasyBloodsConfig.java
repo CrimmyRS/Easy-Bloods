@@ -11,17 +11,20 @@ import net.runelite.client.config.Range;
 @ConfigGroup("easybloods")
 public interface EasyBloodsConfig extends Config
 {
-	@ConfigSection(name = "Steps", description = "Steps settings", position = 0)
-	String steps = "steps";
+	@ConfigSection(name = "Goals", description = "Targets to track in the panel", position = 0)
+	String goals = "goals";
 
-	@ConfigSection(name = "Custom targets", description = "Custom targets settings", position = 1)
-	String custom = "custom";
-
-	@ConfigSection(name = "Style", description = "Style settings", position = 2)
+	@ConfigSection(name = "Look", description = "How the highlights and panel look", position = 1)
 	String style = "style";
 
-	@ConfigSection(name = "Goals", description = "Goal settings", position = 3)
-	String goals = "goals";
+	@ConfigSection(name = "Steps", description = "Turn each step on or off and pick its colour", position = 2)
+	String steps = "steps";
+
+	@ConfigSection(name = "Shortcuts", description = "Agility shortcut highlights", position = 3)
+	String shortcuts = "shortcuts";
+
+	@ConfigSection(name = "Your own highlights", description = "Extra objects and items to highlight", position = 4, closedByDefault = true)
+	String custom = "custom";
 
 	@Range(max = 10_000_000)
 	@ConfigItem(keyName = "runeTarget", name = "Blood rune target", description = "Total runes to craft (0 is off)", section = goals, position = 0)
@@ -37,7 +40,7 @@ public interface EasyBloodsConfig extends Config
 		return 0;
 	}
 
-	@ConfigItem(keyName = "resetRunes", name = "Reset rune count", description = "Tick to set the saved count to 0", section = goals, position = 2)
+	@ConfigItem(keyName = "resetRunes", name = "Reset rune count", description = "Tick to set the saved count to 0", warning = "This sets your saved blood rune count back to 0.", section = goals, position = 2)
 	default boolean resetRunes()
 	{
 		return false;
@@ -95,6 +98,19 @@ public interface EasyBloodsConfig extends Config
 		return new Color(255, 0, 0, 180);
 	}
 
+	@ConfigItem(keyName = "shortcutsEnabled", name = "Highlight shortcuts", description = "Highlight the Agility shortcut that shortens the walk you are on, if your level allows", section = shortcuts, position = 0)
+	default boolean shortcutsEnabled()
+	{
+		return true;
+	}
+
+	@Alpha
+	@ConfigItem(keyName = "shortcutColor", name = "Shortcut colour", description = "Colour for Agility shortcuts", section = shortcuts, position = 1)
+	default Color shortcutColor()
+	{
+		return new Color(255, 144, 0, 180);
+	}
+
 	@ConfigItem(keyName = "extraObjects", name = "Extra objects", description = "Object names to always highlight, separated by commas", section = custom, position = 0)
 	default String extraObjects()
 	{
@@ -114,27 +130,33 @@ public interface EasyBloodsConfig extends Config
 		return new Color(255, 0, 255, 180);
 	}
 
+	@ConfigItem(keyName = "highlightStyle", name = "Highlight style", description = "A glow around the object, or a filled box over where you click", section = style, position = 0)
+	default HighlightStyle highlightStyle()
+	{
+		return HighlightStyle.GLOW;
+	}
+
 	@Range(min = 1, max = 8)
-	@ConfigItem(keyName = "borderWidth", name = "Outline width", description = "Thickness of highlight outlines", section = style, position = 0)
+	@ConfigItem(keyName = "borderWidth", name = "Outline width", description = "Thickness of highlight outlines", section = style, position = 3)
 	default int borderWidth()
 	{
 		return 2;
 	}
 
 	@Range(min = 0, max = 255)
-	@ConfigItem(keyName = "fillOpacity", name = "Fill opacity", description = "How solid the inside of a highlight is (0 is empty)", section = style, position = 1)
+	@ConfigItem(keyName = "fillOpacity", name = "Fill opacity", description = "How solid the inside of a box highlight is (0 is empty)", section = style, position = 4)
 	default int fillOpacity()
 	{
 		return 40;
 	}
 
-	@ConfigItem(keyName = "showPanel", name = "Show step panel", description = "Show the current step on screen", section = style, position = 2)
+	@ConfigItem(keyName = "showPanel", name = "Show step panel", description = "Show the current step and your goals on screen", section = style, position = 1)
 	default boolean showPanel()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "notify", name = "Notify on new step", description = "Send a notification when the step changes", section = style, position = 3)
+	@ConfigItem(keyName = "notify", name = "Notify on new step", description = "Send a notification when the step changes", section = style, position = 2)
 	default boolean notifyStep()
 	{
 		return true;
