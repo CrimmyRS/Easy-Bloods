@@ -2,6 +2,9 @@ package com.easybloods;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.geom.RoundRectangle2D;
 import javax.inject.Inject;
 import net.runelite.api.widgets.WidgetItem;
 import net.runelite.client.ui.overlay.WidgetItemOverlay;
@@ -38,7 +41,10 @@ class InventoryOverlay extends WidgetItemOverlay
 		}
 		if (color != null)
 		{
-			Highlight.draw(graphics, item.getCanvasBounds(), color, config);
+			Rectangle slot = item.getCanvasBounds();
+			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			Highlight.draw(graphics, new RoundRectangle2D.Float(slot.x, slot.y, slot.width, slot.height, 10, 10),
+				color, config);
 		}
 	}
 }
